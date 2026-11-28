@@ -1398,6 +1398,7 @@ class Client:
         conf = _pulsar.ConsumerConfiguration()
         conf.consumer_type(consumer_type)
         conf.regex_subscription_mode(regex_subscription_mode)
+        conf.pattern_auto_discovery_period(pattern_auto_discovery_period)
         conf.read_compacted(is_read_compacted)
         if message_listener:
             conf.message_listener(_listener_wrapper(message_listener, schema))
