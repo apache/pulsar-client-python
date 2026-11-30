@@ -108,6 +108,7 @@ setup(
     name=NAME,
     version=VERSION,
     packages=['pulsar', 'pulsar.schema', 'pulsar.functions'],
+    package_data={'pulsar': ['py.typed']},
     cmdclass={'build_ext': my_build_ext},
     ext_modules=[Extension('_pulsar', [])],
 

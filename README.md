@@ -23,7 +23,58 @@
 
 Pulsar Python clients support a variety of Pulsar features to enable building applications connecting to your Pulsar cluster. For the supported Pulsar features, see [Client Feature Matrix](https://pulsar.apache.org/client-feature-matrix/).
 
-## Requirements
+## Quick install
+
+Install pre-built wheels for Python 3.10–3.15 from PyPI:
+
+```bash
+pip install pulsar-client
+```
+
+Optional extras are available for Avro schemas, Protobuf schemas, and Pulsar Functions:
+
+```bash
+pip install "pulsar-client[avro]"
+pip install "pulsar-client[protobuf]"
+pip install "pulsar-client[functions]"
+pip install "pulsar-client[all]"
+```
+
+## Quickstart
+
+Ensure a Pulsar broker is running locally (see the [standalone quick start](https://pulsar.apache.org/docs/getting-started-standalone)).
+
+Produce a message:
+
+```python
+import pulsar
+
+client = pulsar.Client("pulsar://localhost:6650")
+try:
+    producer = client.create_producer("my-topic")
+    producer.send(b"Hello Pulsar!")
+finally:
+    client.close()
+```
+
+Consume a message:
+
+```python
+import pulsar
+
+client = pulsar.Client("pulsar://localhost:6650")
+try:
+    consumer = client.subscribe("my-topic", "my-subscription")
+    msg = consumer.receive()
+    print(f"Received message '{msg.data().decode('utf-8')}' id='{msg.message_id()}'")
+    consumer.acknowledge(msg)
+finally:
+    client.close()
+```
+
+## Building from source
+
+### Requirements
 
 - Python 3.10, 3.11, 3.12, 3.13, 3.14 or 3.15
 - A C++ compiler that supports C++11
