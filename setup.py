@@ -18,12 +18,10 @@
 # under the License.
 #
 
-from setuptools import setup
-from distutils.core import Extension
+from setuptools import Extension, setup
+from setuptools.command import build_ext
 from os import environ, path
 import platform
-
-from distutils.command import build_ext
 
 
 def get_version():
