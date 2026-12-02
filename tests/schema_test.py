@@ -436,6 +436,54 @@ class SchemaTest(TestCase):
         self.assertEqual(r2.__class__.__name__, 'Example')
         self.assertEqual(r2, r)
 
+    def test_serialize_json_nested_array_of_records(self):
+        # Expected values come from issue 172: JsonSchema.decode of
+        # Array(Array(Record)) should rebuild the inner dict as a Record,
+        # so nested_objects.a is readable. One-level Array(Record) already
+        # worked; deeper nesting previously left dicts in place.
+        class A(Record):
+            a = String()
+
+        class B(Record):
+            b = Array(Array(A()))
+
+        s = JsonSchema(B)
+        decoded = s.decode('{"b": [[{"a": "hello world"}]]}')
+        self.assertIsInstance(decoded.b[0][0], A)
+        self.assertEqual(decoded.b[0][0].a, 'hello world')
+
+        original = B(b=[[A(a='hello world')]])
+        roundtrip = s.decode(s.encode(original))
+        self.assertEqual(roundtrip, original)
+        self.assertIsInstance(roundtrip.b[0][0], A)
+
+    def test_serialize_json_nested_map_of_records(self):
+        # Same Record.__init__ hydration path as issue 172, for nested
+        # Map/Array combinations of Record that were also left as dicts.
+        class A(Record):
+            a = String()
+
+        class MapMap(Record):
+            values = Map(Map(A()))
+
+        class ArrayMap(Record):
+            values = Array(Map(A()))
+
+        class MapArray(Record):
+            values = Map(Array(A()))
+
+        decoded = JsonSchema(MapMap).decode('{"values": {"k": {"n": {"a": "hello"}}}}')
+        self.assertIsInstance(decoded.values['k']['n'], A)
+        self.assertEqual(decoded.values['k']['n'].a, 'hello')
+
+        decoded = JsonSchema(ArrayMap).decode('{"values": [{"n": {"a": "hello"}}]}')
+        self.assertIsInstance(decoded.values[0]['n'], A)
+        self.assertEqual(decoded.values[0]['n'].a, 'hello')
+
+        decoded = JsonSchema(MapArray).decode('{"values": {"k": [{"a": "hello"}]}}')
+        self.assertIsInstance(decoded.values['k'][0], A)
+        self.assertEqual(decoded.values['k'][0].a, 'hello')
+
     def test_serialize_avro(self):
         class Example(Record):
             a = Integer()
