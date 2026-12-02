@@ -75,30 +75,8 @@ class Record(metaclass=RecordMeta):
 
         for k, value in self._fields.items():
             if k in kwargs:
-                if isinstance(value, Record) and isinstance(kwargs[k], dict):
-                    # Use dict init Record object
-                    copied = copy.copy(value)
-                    copied.__init__(**kwargs[k])
-                    self.__setattr__(k, copied)
-                elif isinstance(value, Array) and isinstance(kwargs[k], list) and len(kwargs[k]) > 0 \
-                        and isinstance(value.array_type, Record) and isinstance(kwargs[k][0], dict):
-                    arr = []
-                    for item in kwargs[k]:
-                        copied = copy.copy(value.array_type)
-                        copied.__init__(**item)
-                        arr.append(copied)
-                    self.__setattr__(k, arr)
-                elif isinstance(value, Map) and isinstance(kwargs[k], dict) and len(kwargs[k]) > 0 \
-                    and isinstance(value.value_type, Record) and isinstance(list(kwargs[k].values())[0], dict):
-                    dic = {}
-                    for mapKey, mapValue in kwargs[k].items():
-                        copied = copy.copy(value.value_type)
-                        copied.__init__(**mapValue)
-                        dic[mapKey] = copied
-                    self.__setattr__(k, dic)
-                else:
-                    # Value was overridden at constructor
-                    self.__setattr__(k, kwargs[k])
+                # Value was overridden at constructor
+                self.__setattr__(k, _hydrate_field(value, kwargs[k]))
             elif isinstance(value, Record):
                 # Value is a subrecord
                 self.__setattr__(k, value)
@@ -521,6 +499,21 @@ class Map(Field):
             return self._default
         else:
             return None
+
+
+def _hydrate_field(field, value):
+    # Rebuild Record instances from dicts produced by JSON/Avro decode,
+    # including nested Array and Map fields.
+    if isinstance(field, Record) and isinstance(value, dict):
+        copied = copy.copy(field)
+        copied.__init__(**value)
+        return copied
+    if isinstance(field, Array) and isinstance(value, list):
+        return [_hydrate_field(field.array_type, item) for item in value]
+    if isinstance(field, Map) and isinstance(value, dict):
+        return {map_key: _hydrate_field(field.value_type, map_value)
+                for map_key, map_value in value.items()}
+    return value
 
 
 # Python3 has no `unicode` type, so here we use a tricky way to check if the type of `x` is `unicode` in Python2
