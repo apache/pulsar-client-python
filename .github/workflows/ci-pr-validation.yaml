@@ -36,6 +36,8 @@ jobs:
         uses: apache/infrastructure-actions/allowlist-check@main
         with:
           scan-glob: '.github/**/*.y*ml'
+      - name: Check license header
+        uses: apache/skywalking-eyes/header@a196742f472feaffafea537ce5a2a4c3c53a8de4 # v0.9.0
       - uses: actions/setup-python@v4
         with:
           python-version: 3.x
