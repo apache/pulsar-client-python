@@ -24,6 +24,7 @@
 #include <pulsar/KeySharedPolicy.h>
 #include <pulsar/Result.h>
 #include <pybind11/pybind11.h>
+#include <string>
 
 using namespace pulsar;
 namespace py = pybind11;
@@ -53,53 +54,93 @@ void export_enums(py::module_& m) {
         .value("Failover", ConsumerFailover)
         .value("KeyShared", ConsumerKeyShared);
 
-    enum_<Result>(m, "Result", "Collection of return codes")
-        .value("Ok", ResultOk)
-        .value("UnknownError", ResultUnknownError)
-        .value("InvalidConfiguration", ResultInvalidConfiguration)
-        .value("Timeout", ResultTimeout)
-        .value("LookupError", ResultLookupError)
-        .value("ConnectError", ResultConnectError)
-        .value("ReadError", ResultReadError)
-        .value("AuthenticationError", ResultAuthenticationError)
-        .value("AuthorizationError", ResultAuthorizationError)
-        .value("ErrorGettingAuthenticationData", ResultErrorGettingAuthenticationData)
-        .value("BrokerMetadataError", ResultBrokerMetadataError)
-        .value("BrokerPersistenceError", ResultBrokerPersistenceError)
-        .value("ChecksumError", ResultChecksumError)
-        .value("ConsumerBusy", ResultConsumerBusy)
-        .value("NotConnected", ResultNotConnected)
-        .value("AlreadyClosed", ResultAlreadyClosed)
-        .value("InvalidMessage", ResultInvalidMessage)
-        .value("ConsumerNotInitialized", ResultConsumerNotInitialized)
-        .value("ProducerNotInitialized", ResultProducerNotInitialized)
-        .value("ProducerBusy", ResultProducerBusy)
-        .value("TooManyLookupRequestException", ResultTooManyLookupRequestException)
-        .value("InvalidTopicName", ResultInvalidTopicName)
-        .value("InvalidUrl", ResultInvalidUrl)
-        .value("ServiceUnitNotReady", ResultServiceUnitNotReady)
-        .value("OperationNotSupported", ResultOperationNotSupported)
-        .value("ProducerBlockedQuotaExceededError", ResultProducerBlockedQuotaExceededError)
-        .value("ProducerBlockedQuotaExceededException", ResultProducerBlockedQuotaExceededException)
-        .value("ProducerQueueIsFull", ResultProducerQueueIsFull)
-        .value("MessageTooBig", ResultMessageTooBig)
-        .value("TopicNotFound", ResultTopicNotFound)
-        .value("SubscriptionNotFound", ResultSubscriptionNotFound)
-        .value("ConsumerNotFound", ResultConsumerNotFound)
-        .value("UnsupportedVersionError", ResultUnsupportedVersionError)
-        .value("TopicTerminated", ResultTopicTerminated)
-        .value("CryptoError", ResultCryptoError)
-        .value("IncompatibleSchema", ResultIncompatibleSchema)
-        .value("ConsumerAssignError", ResultConsumerAssignError)
-        .value("CumulativeAcknowledgementNotAllowedError", ResultCumulativeAcknowledgementNotAllowedError)
-        .value("TransactionCoordinatorNotFoundError", ResultTransactionCoordinatorNotFoundError)
-        .value("InvalidTxnStatusError", ResultInvalidTxnStatusError)
-        .value("NotAllowedError", ResultNotAllowedError)
-        .value("TransactionConflict", ResultTransactionConflict)
-        .value("TransactionNotFound", ResultTransactionNotFound)
-        .value("ProducerFenced", ResultProducerFenced)
-        .value("MemoryBufferIsFull", ResultMemoryBufferIsFull)
-        .value("Interrupted", pulsar::ResultInterrupted);
+    {
+        py::options options;
+        options.disable_enum_members_docstring();
+        auto result =
+            enum_<Result>(m, "Result", "Collection of return codes")
+                .value("Ok", ResultOk, "Operation successful")
+                .value("UnknownError", ResultUnknownError, "Unknown error happened on broker")
+                .value("InvalidConfiguration", ResultInvalidConfiguration, "Invalid configuration")
+                .value("Timeout", ResultTimeout, "Operation timed out")
+                .value("LookupError", ResultLookupError, "Broker lookup failed")
+                .value("ConnectError", ResultConnectError, "Failed to connect to broker")
+                .value("ReadError", ResultReadError, "Failed to read from socket")
+                .value("AuthenticationError", ResultAuthenticationError, "Authentication failed on broker")
+                .value("AuthorizationError", ResultAuthorizationError,
+                       "Client is not authorized to create producer/consumer")
+                .value("ErrorGettingAuthenticationData", ResultErrorGettingAuthenticationData,
+                       "Client cannot find authentication data")
+                .value("BrokerMetadataError", ResultBrokerMetadataError, "Broker failed in updating metadata")
+                .value("BrokerPersistenceError", ResultBrokerPersistenceError,
+                       "Broker failed to persist entry")
+                .value("ChecksumError", ResultChecksumError, "Corrupt message checksum failure")
+                .value("ConsumerBusy", ResultConsumerBusy, "Exclusive consumer is already connected")
+                .value("NotConnected", ResultNotConnected,
+                       "Producer/Consumer is not currently connected to broker")
+                .value("AlreadyClosed", ResultAlreadyClosed,
+                       "Producer/Consumer is already closed and not accepting any operation")
+                .value("InvalidMessage", ResultInvalidMessage, "Error in publishing an already used message")
+                .value("ConsumerNotInitialized", ResultConsumerNotInitialized, "Consumer is not initialized")
+                .value("ProducerNotInitialized", ResultProducerNotInitialized, "Producer is not initialized")
+                .value("ProducerBusy", ResultProducerBusy, "Producer with same name is already connected")
+                .value("TooManyLookupRequestException", ResultTooManyLookupRequestException,
+                       "Too many concurrent lookup requests")
+                .value("InvalidTopicName", ResultInvalidTopicName, "Invalid topic name")
+                .value("InvalidUrl", ResultInvalidUrl,
+                       "Client initialized with invalid broker URL (VIP URL passed to Client constructor)")
+                .value("ServiceUnitNotReady", ResultServiceUnitNotReady,
+                       "Service unit unloaded between client lookup and producer/consumer creation")
+                .value("OperationNotSupported", ResultOperationNotSupported, "Operation not supported")
+                .value("ProducerBlockedQuotaExceededError", ResultProducerBlockedQuotaExceededError,
+                       "Producer is blocked because backlog quota exceeded")
+                .value("ProducerBlockedQuotaExceededException", ResultProducerBlockedQuotaExceededException,
+                       "Producer failed with exception because backlog quota exceeded")
+                .value("ProducerQueueIsFull", ResultProducerQueueIsFull, "Producer queue is full")
+                .value("MessageTooBig", ResultMessageTooBig,
+                       "Trying to send a message exceeding the max size")
+                .value("TopicNotFound", ResultTopicNotFound, "Topic not found")
+                .value("SubscriptionNotFound", ResultSubscriptionNotFound, "Subscription not found")
+                .value("ConsumerNotFound", ResultConsumerNotFound, "Consumer not found")
+                .value("UnsupportedVersionError", ResultUnsupportedVersionError,
+                       "Error when an older client/version doesn't support a required feature")
+                .value("TopicTerminated", ResultTopicTerminated, "Topic was already terminated")
+                .value("CryptoError", ResultCryptoError, "Error when crypto operation fails")
+                .value("IncompatibleSchema", ResultIncompatibleSchema,
+                       "Specified schema is incompatible with the topic's schema")
+                .value("ConsumerAssignError", ResultConsumerAssignError,
+                       "Error when a new consumer connected but can't assign messages to this consumer")
+                .value("CumulativeAcknowledgementNotAllowedError",
+                       ResultCumulativeAcknowledgementNotAllowedError,
+                       "Not allowed to call cumulative acknowledgement in Shared and Key_Shared "
+                       "subscription mode")
+                .value("TransactionCoordinatorNotFoundError", ResultTransactionCoordinatorNotFoundError,
+                       "Transaction coordinator not found")
+                .value("InvalidTxnStatusError", ResultInvalidTxnStatusError,
+                       "Invalid transaction status error")
+                .value("NotAllowedError", ResultNotAllowedError, "Not allowed")
+                .value("TransactionConflict", ResultTransactionConflict, "Transaction ack conflict")
+                .value("TransactionNotFound", ResultTransactionNotFound, "Transaction not found")
+                .value("ProducerFenced", ResultProducerFenced, "Producer was fenced by broker")
+                .value("MemoryBufferIsFull", ResultMemoryBufferIsFull,
+                       "Client-wide memory limit has been reached")
+                .value("Interrupted", pulsar::ResultInterrupted,
+                       "Interrupted while waiting for operation to complete");
+
+        // Materialize __doc__ as a plain str so pydoc/help() displays it and pydoctor parses NumPy
+        // Attributes.
+        std::string result_doc = "Collection of return codes\n\nAttributes\n----------";
+        for (auto kv : py::dict(result.attr("__entries"))) {
+            result_doc += "\n";
+            result_doc += py::str(kv.first).cast<std::string>();
+            auto comment = kv.second[py::int_(1)];
+            if (!comment.is_none()) {
+                result_doc += "\n    ";
+                result_doc += py::str(comment).cast<std::string>();
+            }
+        }
+        result.attr("__doc__") = result_doc;
+    }
 
     enum_<SchemaType>(m, "SchemaType", "Supported schema types")
         .value("NONE", pulsar::NONE)
